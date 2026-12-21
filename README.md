@@ -82,12 +82,11 @@ python app.py                      # then open http://127.0.0.1:7860
 Put the weights in `weights/`: `deeplab_A25_s1.pt`, `unet_A25_s0.pt` and `config_25ep.json`
 (download link: see *Weights* below). Both were chosen by **validation** score among the 3 seeds, not by test score.
 
-**Weights.** The `.pt` files (~90 MB each) are not committed; they are attached to the GitHub Release of this repository.
-
-**Examples in the interface (optional).** FRED images are not redistributed here (gated dataset). To get clickable
-FRED *test* examples with their true masks, run `training/export_test_examples.py` on Kaggle (it needs your own Hugging
-Face token as a Kaggle secret), unzip the result into `tests_fred/` next to `app.py`. The app then shows IoU/Dice and an
-error map against the ground truth. A `hors_fred/` folder can hold other photos (no ground truth).
+**Weights.** Download `deeplab_A25_s1.pt` and `unet_A25_s0.pt` from the
+[v1.0 release](https://github.com/MERYEM-LABYAD/FRED-water-segmentation/releases/tag/v1.0)
+and put them in `weights/` next to `config_25ep.json`. Checksums (SHA-256):
+- `deeplab_A25_s1.pt`: `9f25104be3fe7698a7b9d241c6cbab24f42956231b5e450d5ff30c21d4a13d0f`
+- `unet_A25_s0.pt`: `a94f430c78c0e3eab192222371435c7a6f431e78d998a3d1da5dfa667a1cb53e`
 
 Logic tests (no GPU/PyTorch needed): `python tests/test_logic.py`
 
