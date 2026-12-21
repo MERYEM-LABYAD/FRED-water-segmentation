@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.venv/
+fred_env/
+detectron_env/
+.env
+*.token
+# model weights: published as release assets, not committed
+weights/*.pt
+# FRED images are gated (licence conditions): do not redistribute them here
+tests_fred/
+hors_fred/
+results/new_data/
+
+FRED_Maroc_Project/
+*.jpeg
+*.zip
+*.pt
+weights/archive/
+old_results_10ep/

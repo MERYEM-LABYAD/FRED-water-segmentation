@@ -1,0 +1,9 @@
+# Inference app (what python app.py needs)
+torch
+torchvision
+segmentation-models-pytorch>=0.5
+gradio>=6.0
+numpy
+pillow
+# Training / evaluation scripts (training/*.py, run on Kaggle) additionally use:
+# albumentations, scikit-learn, matplotlib, huggingface_hub
