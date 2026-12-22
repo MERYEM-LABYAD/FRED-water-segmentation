@@ -62,15 +62,46 @@ Read with care: the test part is the *end* of each sequence, so the amount of wa
 (Cambogan's test part has almost no water, so its IoU rests on a few hundred pixels). **All 5 sites are also present in
 training**: this table shows quality per site, not generalisation to an unseen site. Details: `results/tableau_par_site.csv`.
 
-### Limits and comparison with the FRED paper
-- The FRED authors report poor generalisation of existing methods across locations. As we read the paper, their
-  segmentation benchmark trains on Mount Cotton and tests on the other four locations; **our protocol is different**
-  (same 5 locations in train and test, later frames in test), so the numbers are **not comparable**. Reproducing their
-  protocol is planned.
-- An older leave-one-site-out run (5 epochs, earlier protocol) gave a mean IoU of about 0.35–0.39: lower than the table above.
+## Protocol B: train on one site, test on unseen sites
+Requested by the supervisor as a second protocol, following the principle of the FRED paper benchmark. **New models**,
+separate from level A (the level-A models saw all five sites, so testing them on "other sites" would not be honest).
+- **Train / validation: Mount Cotton only**, in time order: 1 009 train / 43 gap / 173 validation / 43 gap; the last 174
+  images are kept as a same-site reference. Water share: 14.4 % (train), 6.3 % (validation).
+- **Test: 100 % of the four other sites** (Cambogan 233, Dairy Creek 280, Holmview 420, Pullenvale 299 = 1 232 images).
+- Same architectures and configuration as level A (ResNet34, Dice + BCE, AdamW, 25 epochs, same augmentation), 3 seeds.
+  The threshold is chosen on the Mount Cotton validation set (a fixed 0.5 is also reported). Baseline: mean Mount Cotton train mask.
+- Main metric: **IoU per image, empty = 1** (same convention as the paper).
+
+| IoU per image (mean ± std, 3 seeds) | Cambogan | Dairy Creek | Holmview | Pullenvale | Mean of the 4 | Mount Cotton (end, same site) |
+|---|---|---|---|---|---|---|
+| Baseline | 0.017 | 0.035 | 0.048 | 0.180 | – | 0.606 |
+| U-Net | 0.099 ± 0.000 | 0.012 ± 0.020 | 0.200 ± 0.050 | 0.126 ± 0.039 | 0.109 ± 0.006 | 0.888 ± 0.006 |
+| DeepLabV3+ | 0.129 ± 0.023 | 0.048 ± 0.049 | 0.236 ± 0.063 | 0.139 ± 0.038 | 0.138 ± 0.024 | 0.886 ± 0.008 |
+
+With a fixed threshold of 0.5 the picture is the same (mean of the 4 sites: U-Net 0.099 ± 0.012, DeepLabV3+ 0.141 ± 0.027).
+Pixel-level details (IoU, Dice, precision, recall, false-positive rate per site) are in the report.
+
+**Reading.** A model trained on a single site does **not** generalise to unseen sites (about 0.89 on the known site, 0.11-0.14
+on unseen ones). Recall on unseen sites is very low (U-Net 0-15 %, DeepLabV3+ 3-22 %) with few false alarms, except at Pullenvale.
+At Pullenvale the mean-mask baseline (0.180) is above both models. The DeepLabV3+ vs U-Net difference (0.138 vs 0.109) is
+small compared with the variability across seeds and sites (only 3 seeds): not established.
+
+**Comparison with the paper (indicative only).** The paper reports, for DeepLabV3 + RAU trained on Mount Cotton, a mean IoU
+of 31.1 / 6.9 / 18.8 / 18.0 % on Cambogan / Dairy Creek / Holmview / Pullenvale (their Table 3, to be re-checked in the PDF;
+mean of the four: 18.7 %). Ours (DeepLabV3+): 12.9 / 4.8 / 23.6 / 13.9 % (mean 13.8 %). Same order of magnitude, but model,
+settings and threshold selection differ: we do not claim to be better or worse. Both studies find that cross-site
+generalisation is hard. Causes are not tested here (plausible: a single training scene type, different water appearance,
+domain shift). Results: `results/B_resume_depuis_log.csv`, `results/fig_B_iou_par_lieu.png`, `results/fig_B_A_contre_B.png`.
+Protocol B weights are not published (the Kaggle outputs of that run were lost; the numbers come from the run log).
+
+### Limits
+- Level A: **all 5 sites are in train and test** (later frames in test): it measures new images of known sites, not unseen sites.
+- Few sites (5), consecutive near-identical frames, shallow rural floods in Queensland; only 3 seeds, no formal statistical test.
+- An older leave-one-site-out run (5 epochs, earlier protocol, 4 sites in training) gave a mean IoU of about 0.35-0.39; protocols differ,
+  so it only suggests that the variety of training sites matters.
 - On a small set of web photos outside FRED, an earlier 10-epoch version detected only part of the floods. The final
   25-epoch models were not re-evaluated on that set.
-- Few locations (5), consecutive near-identical frames, shallow rural floods in Queensland.
+- Not a safety system: no alert logic or navigation is implemented.
 
 ## Install and run the app
 ```bash
@@ -79,6 +110,8 @@ fred_env\Scripts\activate          # Windows (Linux/macOS: source fred_env/bin/a
 pip install -r requirements.txt
 python app.py                      # then open http://127.0.0.1:7860
 ```
+Training scripts (run on Kaggle) also need `pip install -r requirements-train.txt` (albumentations, scikit-learn);
+they were run with the library versions of the Kaggle environment, which are not pinned here.
 Put the weights in `weights/`: `deeplab_A25_s1.pt`, `unet_A25_s0.pt` and `config_25ep.json`
 (download link: see *Weights* below). Both were chosen by **validation** score among the 3 seeds, not by test score.
 
@@ -105,8 +138,9 @@ tests/test_logic.py                  logic tests
 training/train_and_evaluate.py       data split, training (2 models x 3 seeds), evaluation, figures (Kaggle)
 training/report_tables_and_figures.py tables per site, split documentation, PR curve, error maps, loss curves (Kaggle)
 training/export_test_examples.py     exports 15 FRED test images + true masks for the app (Kaggle)
+training/train_protocol_B.py         protocol B: train on Mount Cotton, test on the 4 other sites (Kaggle)
 weights/                             config_25ep.json (weights as release assets)
-results/                             figures and tables
+results/                             figures and tables (level A and protocol B)
 ```
 The training scripts were written as Kaggle notebook cells (GPU, Hugging Face token stored as a Kaggle secret).
 
