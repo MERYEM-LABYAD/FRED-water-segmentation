@@ -197,7 +197,7 @@ def build_ui():
                 if HORS:
                     gal2.select(_pick(HORS), None, img)
 
-            with gr.Tab("⚖️ Comparer U-Net et DeepLab"):
+            with gr.Tab("Comparer U-Net et DeepLab"):
                 gr.Markdown("Même image, les deux modèles côte à côte (chacun avec son seuil recommandé). "
                             "L'image est celle choisie dans l'onglet précédent.")
                 b2 = gr.Button("Comparer sur l'image courante", variant="primary")

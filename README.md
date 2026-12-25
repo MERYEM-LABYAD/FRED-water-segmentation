@@ -94,6 +94,23 @@ generalisation is hard. Causes are not tested here (plausible: a single training
 domain shift). Results: `results/B_resume_depuis_log.csv`, `results/fig_B_iou_par_lieu.png`, `results/fig_B_A_contre_B.png`.
 Protocol B weights are not published (the Kaggle outputs of that run were lost; the numbers come from the run log).
 
+
+### AutoML hyper-parameter search (FLAML + MLflow)
+We tested whether an automatic search beats our hand-chosen DeepLabV3+ settings. FLAML searched learning rate, weight decay, Dice/BCE weight, augmentation probabilities and encoder (ResNet34/50) on **validation IoU only** (11 trials, 10 epochs, seed 0, tracked with MLflow). The best configuration was retrained for 25 epochs with 3 seeds and tested once on the 203 test images.
+
+| DeepLabV3+ | IoU | Dice | Precision | Recall | IoU / image | AP |
+|---|---|---|---|---|---|---|
+| Manual (level A) | 0.768 ± 0.068 | 0.867 | 0.897 | 0.840 | 0.704 | 0.928 |
+| AutoML (ResNet50) | 0.777 ± 0.012 | 0.874 | 0.906 | 0.845 | 0.708 | 0.937 |
+
+The +0.009 IoU difference is far below the seed-to-seed spread of the manual setting, so **we do not claim an improvement**. The best configuration also uses a larger encoder, and the manual reference comes from an earlier run. The released v1.0 weights are unchanged. Code: `training/automl_flaml.py`; results: `results/automl/`.
+
+AutoML (FLAML + MLflow)
+11 short DeepLabV3+ trials (validation only). Best trial: val IoU 0.758 vs 0.754 for the manual setting; final test IoU 0.777 ± 0.012 vs 0.768 ± 0.068 (3 seeds). No demonstrable gain, so the manual v1.0 weights are kept. Files: training/automl_flaml.py, results/automl/.
+
+Local photos (Morocco), preliminary
+25 phone photos (8 with water, 17 without; 2 places, 1 annotator) were used as an extra test. Photos are NOT published (privacy). Without retraining, both models detect almost no water (DeepLabV3+ recall 0.04, AP 0.12; no-skill AP 0.09). After fine-tuning DeepLabV3+ on the photos (4 contiguous blocks, 3 seeds, held-out block): IoU 0.22 ± 0.09, recall 0.35, precision 0.48, AP 0.30, but also more false alarms (4.8 % of non-water pixels vs 0.9 %). Both places appear in training and test, so this shows adaptation, not generalisation to a new place. Script: training/maroc_finetune_cv.py; results: results/maroc/.
+
 ### Limits
 - Level A: **all 5 sites are in train and test** (later frames in test): it measures new images of known sites, not unseen sites.
 - Few sites (5), consecutive near-identical frames, shallow rural floods in Queensland; only 3 seeds, no formal statistical test.
@@ -102,6 +119,7 @@ Protocol B weights are not published (the Kaggle outputs of that run were lost; 
 - On a small set of web photos outside FRED, an earlier 10-epoch version detected only part of the floods. The final
   25-epoch models were not re-evaluated on that set.
 - Not a safety system: no alert logic or navigation is implemented.
+- The final models were also measured on 25 local photos (see above): without fine-tuning they detect almost no water.
 
 ## Install and run the app
 ```bash
@@ -111,7 +129,8 @@ pip install -r requirements.txt
 python app.py                      # then open http://127.0.0.1:7860
 ```
 Training scripts (run on Kaggle) also need `pip install -r requirements-train.txt` (albumentations, scikit-learn);
-they were run with the library versions of the Kaggle environment, which are not pinned here.
+they were run with the library versions of the Kaggle environment, which are not pinned here.fred_env\Scripts\activate          # Windows (Linux/macOS: source fred_env/bin/activate)
+
 Put the weights in `weights/`: `deeplab_A25_s1.pt`, `unet_A25_s0.pt` and `config_25ep.json`
 (download link: see *Weights* below). Both were chosen by **validation** score among the 3 seeds, not by test score.
 
@@ -147,3 +166,5 @@ The training scripts were written as Kaggle notebook cells (GPU, Hugging Face to
 ## Citation
 Malone, C., Demmel, S., Glaser, S. *FRED: A Multi-Modal Autonomous Driving Dataset for Flooded Road Environments.*
 arXiv:2605.22018 (2026). Dataset licence CC BY-NC-SA 4.0.
+
+Code licence: MIT (see LICENSE). FRED data: CC BY-NC-SA 4.0, not redistributed.

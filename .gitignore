@@ -18,3 +18,12 @@ FRED_Maroc_Project/
 *.pt
 weights/archive/
 old_results_10ep/
+
+Rapport/
+Reference/
+imgs_vids/
+my imgs/
+ppt/
+*.pptx
+*.zip
+*.pt
